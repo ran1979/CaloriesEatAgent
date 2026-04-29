@@ -46,12 +46,17 @@ function writeProfile(data) {
   fs.writeFileSync(PROFILE_PATH, JSON.stringify(data, null, 2));
 }
 
+function emptyLog() {
+  return { date: today(), items: [], total: 0, totalProtein: 0, totalCarbs: 0, totalFat: 0, totalFiber: 0 };
+}
+
 function readLog() {
   try {
     const log = JSON.parse(fs.readFileSync(LOG_PATH, 'utf8'));
-    return log.date === today() ? log : { date: today(), items: [], total: 0 };
+    if (log.date !== today()) return emptyLog();
+    return { totalProtein: 0, totalCarbs: 0, totalFat: 0, totalFiber: 0, ...log };
   } catch {
-    return { date: today(), items: [], total: 0 };
+    return emptyLog();
   }
 }
 
@@ -87,15 +92,19 @@ Calories consumed so far today: ${log.total} kcal
 
 New message from user: "${userMessage}"
 
-Extract all food items mentioned in the message and estimate their calories.
+Extract all food items mentioned in the message and estimate their nutrition.
 Return ONLY a JSON object — no markdown, no explanation:
 {
   "food_items": ["descriptive item 1", "descriptive item 2"],
-  "calories_added": <integer, calories for items in THIS message only>,
+  "calories_added": <integer, kcal for items in THIS message only>,
+  "protein_added": <integer, grams of protein>,
+  "carbs_added": <integer, grams of carbohydrates>,
+  "fat_added": <integer, grams of fat>,
+  "fiber_added": <integer, grams of fiber>,
   "total_today": <integer, ${log.total} + calories_added>,
   "remaining_calories": <integer, ${profile.dailyGoal} - total_today>
 }
-If no food items are found, return food_items as [] and calories_added as 0.`;
+If no food items are found, return food_items as [] and all numeric fields as 0.`;
 }
 
 async function callGemini(prompt) {
@@ -203,13 +212,25 @@ async function handleFoodMessage(chatId, text) {
 
   const newTotal = log.total + result.calories_added;
   const remaining = profile.dailyGoal - newTotal;
+  const newProtein = (log.totalProtein || 0) + (result.protein_added || 0);
+  const newCarbs   = (log.totalCarbs   || 0) + (result.carbs_added   || 0);
+  const newFat     = (log.totalFat     || 0) + (result.fat_added     || 0);
+  const newFiber   = (log.totalFiber   || 0) + (result.fiber_added   || 0);
 
   log.items.push({
     food: result.food_items.join(', '),
     calories: result.calories_added,
+    protein: result.protein_added || 0,
+    carbs: result.carbs_added || 0,
+    fat: result.fat_added || 0,
+    fiber: result.fiber_added || 0,
     time: new Date().toISOString()
   });
   log.total = newTotal;
+  log.totalProtein = newProtein;
+  log.totalCarbs = newCarbs;
+  log.totalFat = newFat;
+  log.totalFiber = newFiber;
   writeLog(log);
 
   const statusEmoji = remaining < 0 ? '🔴' : remaining < 200 ? '🟡' : '🟢';
@@ -221,9 +242,11 @@ async function handleFoodMessage(chatId, text) {
     '✅ *Logged!*',
     '',
     `🍽️ *Food:* ${result.food_items.join(', ')}`,
-    `➕ *Added:* ${result.calories_added} kcal`,
-    `📊 *Today's Total:* ${newTotal} / ${profile.dailyGoal} kcal`,
-    `${statusEmoji} *Remaining:* ${remaining} kcal${overGoalLine}`
+    `➕ *Added:* ${result.calories_added} kcal  |  🥩 ${result.protein_added || 0}g protein  |  🌾 ${result.carbs_added || 0}g carbs  |  🧈 ${result.fat_added || 0}g fat  |  🌿 ${result.fiber_added || 0}g fiber`,
+    '',
+    `📊 *Today's totals:*`,
+    `🔥 Calories: ${newTotal} / ${profile.dailyGoal} kcal   ${statusEmoji} ${remaining} remaining${overGoalLine}`,
+    `🥩 Protein: ${newProtein}g   🌾 Carbs: ${newCarbs}g   🧈 Fat: ${newFat}g   🌿 Fiber: ${newFiber}g`
   ].join('\n'));
 }
 
