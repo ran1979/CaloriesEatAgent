@@ -19,7 +19,7 @@ Telegram bot that tracks your daily calorie intake via natural language. Send a 
 ## How It Works
 
 1. **Onboarding** — First message triggers a short setup flow: age, weight, height, daily calorie goal. Saved to `profile.json`.
-2. **Tracking** — Every subsequent message is analyzed by the AI, which extracts food items and estimates calories. Results are logged and a summary is sent back.
+2. **Tracking** — Every subsequent message is analyzed by the AI, which extracts food items and estimates calories, protein, carbs, fat, and fiber. Results are logged and a full nutrition summary is sent back.
 3. **Daily reset** — Log resets automatically at midnight. Profile is kept indefinitely.
 4. **Single-user** — Bot only responds to the Telegram user ID set in `TELEGRAM_OWNER_ID`. All other messages are silently ignored.
 
@@ -30,17 +30,21 @@ You:   I had oatmeal with banana and a black coffee
 Bot:   ✅ Logged!
 
        🍽️ Food: oatmeal with banana, black coffee
-       ➕ Added: 380 kcal
-       📊 Today's Total: 380 / 2000 kcal
-       🟢 Remaining: 1620 kcal
+       ➕ Added: 380 kcal  |  🥩 10g protein  |  🌾 68g carbs  |  🧈 6g fat  |  🌿 7g fiber
+
+       📊 Today's totals:
+       🔥 Calories: 380 / 2000 kcal   🟢 1620 remaining
+       🥩 Protein: 10g   🌾 Carbs: 68g   🧈 Fat: 6g   🌿 Fiber: 7g
 
 You:   lunch was grilled chicken, rice and salad
 Bot:   ✅ Logged!
 
        🍽️ Food: grilled chicken, white rice, garden salad
-       ➕ Added: 650 kcal
-       📊 Today's Total: 1030 / 2000 kcal
-       🟢 Remaining: 970 kcal
+       ➕ Added: 650 kcal  |  🥩 45g protein  |  🌾 70g carbs  |  🧈 12g fat  |  🌿 4g fiber
+
+       📊 Today's totals:
+       🔥 Calories: 1030 / 2000 kcal   🟢 970 remaining
+       🥩 Protein: 55g   🌾 Carbs: 138g   🧈 Fat: 18g   🌿 Fiber: 11g
 ```
 
 ### Architecture
